@@ -13,8 +13,9 @@ repos:
       - id: check-case-conflict
       - id: check-added-large-files
         args: ["--maxkb=10000"]
-      - id: no-commit-to-branch
-        args: ["--branch", "main"]
+      # Solo project: committing to main is allowed. Re-enable to protect main.
+      # - id: no-commit-to-branch
+      #   args: ["--branch", "main"]
 
   # Python lint and format
   - repo: https://github.com/astral-sh/ruff-pre-commit

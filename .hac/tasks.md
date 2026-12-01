@@ -9,7 +9,7 @@ Open tasks only. A task leaves this file when it closes; its record goes to `log
 
 ## Open
 
-- 🟢 agent-loop-v0 · Agent loop v0 · @pytholic · P1 · since 2026-12-01 · [file](tasks/agent-loop-v0-agent-loop.md)
+- 🟢 agent-loop-v0 · Agent loop v0 · @pytholic · P1 · since 2026-12-01 · [file](tasks/agent-loop-v0-agent-loop.html)
   - next: define the event models (`LLMCall`, `ToolCall`, `ToolResult`, `Stop`)
 
 ---
