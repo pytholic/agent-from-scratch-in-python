@@ -1,0 +1,43 @@
+# Decisions — agent-from-scratch-in-python
+
+## Quick Reference
+
+<!-- Newest first. One row for each decision. -->
+
+| Date | Decision | Choice | Impact |
+|------|----------|--------|--------|
+| 2026-12-01 | Retrieval ranking in v0 | BM25 | No embeddings until after about 50 traces |
+| 2026-12-01 | How retrieval is used | A tool the agent calls | Agent decides when to search; no RAG framework, no vector DB |
+| 2026-12-01 | Agent framework | None; only an OpenAI-compatible client | Loop, tools and tracing are written by hand |
+
+---
+
+<!-- Append new decisions below this line, newest first.
+
+## YYYY-MM-DD: Decision title
+- **Context:** What situation or constraint caused this decision?
+- **Choice:** What did we decide?
+- **Why:** Why this option?
+- **Rejected:** Which alternatives did we reject, and why?
+-->
+
+## 2026-12-01: v0 retrieval uses BM25
+
+- **Context:** `search_docs` needs a ranking method. The corpus is a few public documents.
+- **Choice:** BM25 over chunked documents, behind a `Retriever` Protocol with one method.
+- **Why:** BM25 needs no model, no index service and no extra cost. It gives a baseline. The Protocol lets v1 swap in embeddings with the chunker, embedder and NumPy store from rag-from-scratch.
+- **Rejected:** Embeddings in v0. They are added after about 50 traces, or in Evals I to compare with BM25.
+
+## 2026-12-01: Retrieval is a tool
+
+- **Context:** The agent answers questions over documents. Retrieval could run before every question (classic RAG) or on request.
+- **Choice:** Retrieval is a tool (`search_docs`, `read_section`). The agent decides when to search and can search more than once. No RAG framework and no vector database.
+- **Why:** This is what the project teaches: the model chooses its actions. A NumPy array is enough for a few documents.
+- **Rejected:** Fixed retrieve-then-answer pipeline, RAG frameworks and vector databases. They hide the agent's decisions or add weight with no gain at this size.
+
+## 2026-12-01: No agent framework
+
+- **Context:** The project exists to learn how agents work. Frameworks hide the loop, tool dispatch and tracing.
+- **Choice:** Write the agent loop, tool registry and tracer by hand. The only agent-related dependency is an OpenAI-compatible client (`openai`), plus `pydantic` and `python-dotenv`.
+- **Why:** Writing each part shows how it works and what can go wrong.
+- **Rejected:** LangChain, LangGraph and agent SDKs. They would give a faster result but hide what we want to learn.
