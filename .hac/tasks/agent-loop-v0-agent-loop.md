@@ -84,3 +84,4 @@ Not worth keeping: the old multi-agent framing, `display.py`, v1/v2 files, and t
 
 - **2026-12-01:** Scaffolded the project from the template. Read the old repo for ideas. Next: define the event models.
 - **2026-12-03:** Wrote the local build plan (`.claude/plans/agent-loop-v0.html`, steps 0 to 10). Removed the duplicate spec checklist from this file. Next: quick LLM check (plan step 1), then the loop.
+- **2026-12-03 (later):** Added `scripts/check_model.py` (Responses API, `OpenAI()` reads `.env`). Plain call works. Still to check: tool call, structured output, and which endpoint served it (`client.base_url`, `response.model`).
