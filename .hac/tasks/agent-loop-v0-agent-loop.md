@@ -54,6 +54,18 @@ The build steps and their tests are in the local plan. The one-page spec (domain
 
 ## Findings
 
+Model check (2026-12-03, `scripts/check_model.py`, Responses API, company gateway):
+
+- Plain call, tool call (with `strict: True`) and the tool round trip work. A reply to a tool call has a `reasoning` item first, so never read `output[0]`.
+- A schema alone (`text_format`, no `tools`) parses into `FinalAnswer`.
+- `tools` plus `text_format` in one request after a tool result:
+  - `l1-30b-a5b`: works. Returns a valid `FinalAnswer` in one call. About 20 s for the three calls in the script.
+  - `glm-5.3-flash`: fails. Returns only a `function_call` (the same `get_horoscope` call again), no message, so `output_parsed` is `None`. Same with an instruction not to call tools. Its `reasoning` said it would answer. Two runs.
+- The failure depends on the model, not on the gateway (same gateway, assumed).
+- Not tested: the first turn, where `tools` and `text_format` are sent before any tool result. The model might answer at once and skip the tool.
+- The model invents `sources` text ("According to the source..."). The agent prompt must say to list chunk ids from tool results only.
+- A call id like `chatcmpl-tool-...` means the gateway translates to Chat Completions.
+
 Ideas worth keeping from the archived repo `pytholic/agents-from-scratch` (read only; no code copied):
 
 - **Fake model client for tests:** a deterministic client that replays a list of canned responses. Makes loop tests fast and offline.
@@ -76,7 +88,6 @@ Not worth keeping: the old multi-agent framing, `display.py`, v1/v2 files, and t
 - Which public documents form the corpus?
 - How is `calculate` made safe (no `eval`)? Plan: `ast` walker for arithmetic only.
 - What is a "step"? Plan: one LLM call, limit 5.
-- How does the final answer arrive as `{answer, sources}`? Plan: structured output; fallback a `final_answer` tool. Step 1 quick check decides.
 - Where do token counts live? Plan: on `LLMCall`, left out of the trace event dump, summed into `usage`.
 - What is `final_answer` in the trace for `step_limit` and `error`? Plan: `null`.
 
@@ -85,3 +96,4 @@ Not worth keeping: the old multi-agent framing, `display.py`, v1/v2 files, and t
 - **2026-12-01:** Scaffolded the project from the template. Read the old repo for ideas. Next: define the event models.
 - **2026-12-03:** Wrote the local build plan (`.claude/plans/agent-loop-v0.html`, steps 0 to 10). Removed the duplicate spec checklist from this file. Next: quick LLM check (plan step 1), then the loop.
 - **2026-12-03 (later):** Added `scripts/check_model.py` (Responses API, `OpenAI()` reads `.env`). Plain call works. Still to check: tool call, structured output, and which endpoint served it (`client.base_url`, `response.model`).
+- **2026-12-03 (model check done):** Plan step 1 done. Tools plus `text_format` works on `l1-30b-a5b`, fails on `glm-5.3-flash` (see Findings). Decision: one call per turn with both. Next: events (plan step 2).

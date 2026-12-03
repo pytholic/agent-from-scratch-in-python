@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-03 | Final answer format | One call per turn with `tools` and `text_format` | Loop stops on a response with no `function_call`; no `final_answer` tool |
 | 2026-12-01 | Retrieval ranking in v0 | BM25 | No embeddings until after about 50 traces |
 | 2026-12-01 | How retrieval is used | A tool the agent calls | Agent decides when to search; no RAG framework, no vector DB |
 | 2026-12-01 | Agent framework | None; only an OpenAI-compatible client | Loop, tools and tracing are written by hand |
@@ -20,6 +21,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-03: Final answer comes from `text_format` on every call
+
+- **Context:** The agent must end with `{answer, sources}`, and the model also needs tools. Tested on the company gateway with the Responses API.
+- **Choice:** Send `tools` and `text_format=FinalAnswer` on every call. If the response has a `function_call`, run it and call again. If not, read `output_parsed` and stop.
+- **Why:** One call per turn, no extra tool, no extra call. This is the loop rule in the OpenAI Agents SDK docs. It works on `l1-30b-a5b`.
+- **Rejected:** A `final_answer` tool and a last call without `tools`. Both work around a model that cannot mix tools and a schema (`glm-5.3-flash` failed). Use one of them only if a model needs it.
 
 ## 2026-12-01: v0 retrieval uses BM25
 
