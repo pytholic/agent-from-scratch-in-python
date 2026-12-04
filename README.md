@@ -32,6 +32,22 @@ make check      # Lint, type check and tests (same as CI)
 make help       # All commands
 ```
 
+## References
+
+Read for ideas only. The code here is written from scratch.
+
+- Dibia, *Designing Multi-Agent Systems*, Part 4 (the domain blueprint). Reference code: [victordibia/designing-multiagent-systems](https://github.com/victordibia/designing-multiagent-systems), package `picoagents/src/picoagents/`:
+  - `types.py`, `messages.py`: event and message models.
+  - `tools/_base.py`: tool base class and schema.
+  - `agents/_base.py`: the agent loop.
+- [OpenAI Agents SDK: Streaming](https://openai.github.io/openai-agents-python/streaming/) and [Tracing](https://openai.github.io/openai-agents-python/tracing/): run items, stream events and spans in a framework with a loop like ours.
+- [OpenAI: Streaming responses](https://platform.openai.com/docs/guides/streaming-responses): the typed event stream of the Responses API.
+- [LangGraph: Streaming](https://langchain-ai.github.io/langgraph/concepts/streaming/): stream modes instead of typed events.
+- [Event Sourcing (Fowler)](https://martinfowler.com/eaaDev/EventSourcing.html): record what happened as a list of events. The trace works the same way.
+- [Pydantic: Unions](https://docs.pydantic.dev/latest/concepts/unions/) and [TypeAdapter](https://docs.pydantic.dev/latest/concepts/type_adapter/): discriminated unions for the event types.
+- [Building effective agents (Anthropic)](https://www.anthropic.com/engineering/building-effective-agents): the agent loop and tools.
+- [OpenTelemetry GenAI conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/): standard names, if traces go to Langfuse later.
+
 ## License
 
 MIT

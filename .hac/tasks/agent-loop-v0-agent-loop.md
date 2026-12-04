@@ -61,6 +61,7 @@ Model check (2026-12-03, `scripts/check_model.py`, Responses API, company gatewa
 - `tools` plus `text_format` in one request after a tool result:
   - `l1-30b-a5b`: works. Returns a valid `FinalAnswer` in one call. About 20 s for the three calls in the script.
   - `glm-5.3-flash`: fails. Returns only a `function_call` (the same `get_horoscope` call again), no message, so `output_parsed` is `None`. Same with an instruction not to call tools. Its `reasoning` said it would answer. Two runs.
+  - `gpt-6-luna` (OpenAI API, 2026-12-04): works with `scripts/check_model.py`. Chosen as the default model: $0.10 in / $0.50 out per 1M tokens, supports function calling and structured outputs. Use the Responses API (Chat Completions allows function calling only with `reasoning_effort` set to `none`).
 - The failure depends on the model, not on the gateway (same gateway, assumed).
 - Not tested: the first turn, where `tools` and `text_format` are sent before any tool result. The model might answer at once and skip the tool.
 - The model invents `sources` text ("According to the source..."). The agent prompt must say to list chunk ids from tool results only.
@@ -78,6 +79,13 @@ Ideas worth keeping from the archived repo `pytholic/agents-from-scratch` (read 
 - **Pydantic usage model:** `duration_ms`, `llm_calls`, `tokens_input`, `tokens_output`, `tool_calls`. Same fields as the planned trace `usage`.
 
 Not worth keeping: the old multi-agent framing, `display.py`, v1/v2 files, and the tooling files.
+
+## References
+
+The links are in the README, section "References". Reading status:
+
+- **Read:** Agents SDK Streaming, OpenAI Streaming responses, LangGraph Streaming, Fowler Event Sourcing.
+- **Not read yet:** Agents SDK Tracing (step 6), Pydantic Unions and TypeAdapter (step 2), Anthropic "Building effective agents", Dibia `picoagents` code (events: step 2, tools: step 4, loop: step 5).
 
 ## Dead ends
 
@@ -97,3 +105,4 @@ Not worth keeping: the old multi-agent framing, `display.py`, v1/v2 files, and t
 - **2026-12-03:** Wrote the local build plan (`.claude/plans/agent-loop-v0.html`, steps 0 to 10). Removed the duplicate spec checklist from this file. Next: quick LLM check (plan step 1), then the loop.
 - **2026-12-03 (later):** Added `scripts/check_model.py` (Responses API, `OpenAI()` reads `.env`). Plain call works. Still to check: tool call, structured output, and which endpoint served it (`client.base_url`, `response.model`).
 - **2026-12-03 (model check done):** Plan step 1 done. Tools plus `text_format` works on `l1-30b-a5b`, fails on `glm-5.3-flash` (see Findings). Decision: one call per turn with both. Next: events (plan step 2).
+- **2026-12-04:** Checked prices on the OpenAI pricing page. Tested `gpt-6-luna`: works. It is the default model now. Plan step 0 (spec and corpus) postponed. Next: events (plan step 2), written by the user.
