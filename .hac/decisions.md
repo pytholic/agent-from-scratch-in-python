@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-07 | Model client boundary | Protocol plus our own history and response types; one OpenAI adapter | No registry, factory, facade class or second adapter until a second real provider exists |
 | 2026-12-07 | Trace spec additions | `call_id`, per-call `model`, `duration_ms` and tokens on events, top-level `error`, usage on `Stop` | Evals and Rust readers must accept the extra keys |
 | 2026-12-03 | Final answer format | One call per turn with `tools` and `text_format` | Loop stops on a response with no `function_call`; no `final_answer` tool |
 | 2026-12-01 | Retrieval ranking in v0 | BM25 | No embeddings until after about 50 traces |
@@ -22,6 +23,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-07: One boundary for the model client, no provider patterns yet
+
+- **Context:** The agent must not depend on one provider's types. The step 5 loop tests need a `FakeModelClient`, so a second `ModelClient` implementation exists from day one. If `create()` took or returned OpenAI items, every fake and loop test would build OpenAI items.
+- **Choice:** `ModelClient` is a Protocol. Its inputs and outputs are our own types: history items (user question, assistant tool requests, tool result with `call_id`), `ToolSpec`, and `ModelResponse` (`final_answer`, `tool_calls`, `model`, `input_tokens`, `output_tokens`). `OpenAICompatibleClient` is the only module that imports `openai`, and it uses the Responses API. The loop is the facade, as a function that takes the client as an argument.
+- **Why:** The seam is expensive to add later, because the loop and all its tests depend on it. It costs a few small models now. The code so far has no OpenAI coupling (`events.py` uses neutral names).
+- **Rejected until a second real provider exists:** a provider registry or factory (nothing to choose between), an `Agent` facade class (hides nothing the loop does not already hide; the Notion card says not to build a framework), a second adapter for Chat Completions or Anthropic (the fake is the second implementation), and a reasoning-items passthrough field. Trigger for the passthrough: the step 3 integration test fails after a tool round trip with the reasoning items dropped.
 
 ## 2026-12-07: Trace spec gets `call_id`, per-call facts and `error`
 
