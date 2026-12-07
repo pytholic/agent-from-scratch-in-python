@@ -27,11 +27,13 @@ The build steps and their tests are in the local plan. The one-page spec (domain
 
 ```json
 {"run_id": "...", "question": "...", "model": "...",
- "events": [{"type": "llm_call"}, {"type": "tool_call", "name": "...", "args": {}},
-            {"type": "tool_result", "name": "...", "ok": true, "content": "..."}],
+ "events": [{"type": "llm_call", "model": "...", "duration_ms": 0, "input_tokens": 0, "output_tokens": 0},
+            {"type": "tool_call", "call_id": "...", "name": "...", "args": {}},
+            {"type": "tool_result", "call_id": "...", "name": "...", "ok": true, "content": "...", "duration_ms": 0}],
  "stop_reason": "final_answer | step_limit | error",
+ "error": null,
  "final_answer": {"answer": "...", "sources": []},
- "usage": {"llm_calls": 0, "tool_calls": 0, "tokens_in": 0, "tokens_out": 0},
+ "usage": {"llm_calls": 0, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0},
  "duration_ms": 0}
 ```
 
@@ -76,7 +78,7 @@ Ideas worth keeping from the archived repo `pytholic/agents-from-scratch` (read 
 - **Tool errors go back to the LLM:** the old `_execute_tool` caught exceptions and returned the error text to the model, so the loop never crashed. Matches the `error` stop reason idea.
 - **Step limit:** `max_iterations` (default 10) bounds LLM calls. Maps to `step_limit`.
 - **Function-to-schema helper:** `inspect.signature` plus docstring gives the tool schema. Reuse the idea in `@tool`; consider Pydantic for richer types.
-- **Pydantic usage model:** `duration_ms`, `llm_calls`, `tokens_input`, `tokens_output`, `tool_calls`. Same fields as the planned trace `usage`.
+- **Pydantic usage model:** `duration_ms`, `llm_calls`, `tokens_input`, `tokens_output`, `tool_calls`. Similar to the planned trace `usage`.
 
 Not worth keeping: the old multi-agent framing, `display.py`, v1/v2 files, and the tooling files.
 
@@ -96,7 +98,6 @@ The links are in the README, section "References". Reading status:
 - Which public documents form the corpus?
 - How is `calculate` made safe (no `eval`)? Plan: `ast` walker for arithmetic only.
 - What is a "step"? Plan: one LLM call, limit 5.
-- Where do token counts live? Plan: on `LLMCall`, left out of the trace event dump, summed into `usage`.
 - What is `final_answer` in the trace for `step_limit` and `error`? Plan: `null`.
 
 ## Session log
@@ -106,3 +107,4 @@ The links are in the README, section "References". Reading status:
 - **2026-12-03 (later):** Added `scripts/check_model.py` (Responses API, `OpenAI()` reads `.env`). Plain call works. Still to check: tool call, structured output, and which endpoint served it (`client.base_url`, `response.model`).
 - **2026-12-03 (model check done):** Plan step 1 done. Tools plus `text_format` works on `l1-30b-a5b`, fails on `glm-5.3-flash` (see Findings). Decision: one call per turn with both. Next: events (plan step 2).
 - **2026-12-04:** Checked prices on the OpenAI pricing page. Tested `gpt-6-luna`: works. It is the default model now. Plan step 0 (spec and corpus) postponed. Next: events (plan step 2), written by the user.
+- **2026-12-07:** Plan step 2 done: `events.py` and `tests/unit/test_events.py`. The trace spec grew by two additions: `call_id` on `tool_call` and `tool_result`, and a top-level `error` (text for `stop_reason: error`). Per-call facts moved onto the events: `model`, `duration_ms`, `input_tokens` and `output_tokens` on `llm_call`, and `duration_ms` on `tool_result`. `Stop.usage` stays as the run total (renamed `input_tokens` and `output_tokens`), built once from the events. Next: model client (plan step 3).

@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-07 | Trace spec additions | `call_id`, per-call `model`, `duration_ms` and tokens on events, top-level `error`, usage on `Stop` | Evals and Rust readers must accept the extra keys |
 | 2026-12-03 | Final answer format | One call per turn with `tools` and `text_format` | Loop stops on a response with no `function_call`; no `final_answer` tool |
 | 2026-12-01 | Retrieval ranking in v0 | BM25 | No embeddings until after about 50 traces |
 | 2026-12-01 | How retrieval is used | A tool the agent calls | Agent decides when to search; no RAG framework, no vector DB |
@@ -21,6 +22,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-07: Trace spec gets `call_id`, per-call facts and `error`
+
+- **Context:** Writing `events.py` showed gaps in the Notion trace spec. A response can hold several `function_call` items, so results cannot be paired with calls by order. A run that ends with `error` has no message. Model, duration and tokens for each call were not recorded. The trace should hold what helps us understand a run, not only what Evals needs.
+- **Choice:** Add `call_id` to `tool_call` and `tool_result`. Add `model`, `duration_ms`, `input_tokens` and `output_tokens` to `llm_call`, and `duration_ms` to `tool_result`. Add an optional top-level `error` (text for `stop_reason: error`, otherwise `null`). Keep `usage` on `Stop` as the run total, built once from the events. Rename usage fields to `input_tokens` and `output_tokens` (the names the OpenAI Responses and Anthropic APIs use). Use `duration_ms` for one call, the same word as the run duration.
+- **Why:** The loop needs `call_id` for each `function_call_output`, and Dibia's `picoagents` events carry it too. Per-call numbers show which step was slow or costly. Building `usage` from the events keeps the totals equal to the per-call numbers.
+- **Rejected:** Pairing by order (breaks with two calls to the same tool in one response). Token counts only on `Stop.usage` (loses per-call numbers). `prompt_tokens` and `completion_tokens` (Chat Completions names, tied to one API). `tokens_in` and `tokens_out` (used by no provider). The spec change is not yet copied to the Notion card.
 
 ## 2026-12-03: Final answer comes from `text_format` on every call
 

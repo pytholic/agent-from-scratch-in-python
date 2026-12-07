@@ -1,3 +1,11 @@
+"""Quick check that the configured model supports the features the agent needs.
+
+Runs a plain call, a tool call with its result, and structured output after a tool result.
+Reads OPENAI_API_KEY, OPENAI_BASE_URL and MODEL from the environment or `.env`.
+
+Created by @pytholic on 2026.12.04
+"""
+
 import json
 import os
 
