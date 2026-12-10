@@ -12,7 +12,6 @@ agent-from-scratch-in-python: a framework-free agent in Python, built from scrat
 make setup        # Install dependencies and git hooks
 make check        # Lint, type check and tests (same as CI)
 make test         # All tests
-make test-cov     # Tests with coverage
 make lint         # All git hooks on all files (prek)
 make format       # Format with ruff
 make typecheck    # Pyright

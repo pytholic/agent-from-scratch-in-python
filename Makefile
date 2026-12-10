@@ -1,7 +1,6 @@
 SHELL := bash
-PACKAGE := agent_from_scratch
 
-.PHONY: help setup hooks test test-unit test-cov lint format typecheck check clean
+.PHONY: help setup hooks test test-unit lint format typecheck check clean
 
 help: ##- Show this help.
 	@grep -E '^[a-zA-Z_-]+:.*##-' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*##- "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -19,9 +18,6 @@ test: ##- Run all tests.
 
 test-unit: ##- Run unit tests only.
 	uv run pytest tests/unit
-
-test-cov: ##- Run tests with a coverage report.
-	uv run pytest --cov=$(PACKAGE) --cov-report=term-missing
 
 lint: ##- Run all hooks (ruff, format, markdown, spelling, YAML) on all files.
 	uv run prek run --all-files
