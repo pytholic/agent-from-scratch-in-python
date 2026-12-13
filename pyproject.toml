@@ -18,7 +18,6 @@ dev = [
     "pyright",
     "pytest>=9.0",
     "pytest-asyncio>=1.5.0",
-    "pytest-cov",
     "pytest-mock",
     "ruff",
 ]

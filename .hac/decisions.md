@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-10 | Model client details | Method `generate`; boundary types are frozen dataclasses; `raw_args` string; no `strict` on tools | Registry (step 4) parses `raw_args` and checks the schema against strict-mode rules before `strict` is turned on |
 | 2026-12-07 | Model client boundary | Protocol plus our own history and response types; one OpenAI adapter | No registry, factory, facade class or second adapter until a second real provider exists |
 | 2026-12-07 | Trace spec additions | `call_id`, per-call `model`, `duration_ms` and tokens on events, top-level `error`, usage on `Stop` | Evals and Rust readers must accept the extra keys |
 | 2026-12-03 | Final answer format | One call per turn with `tools` and `text_format` | Loop stops on a response with no `function_call`; no `final_answer` tool |
@@ -23,6 +24,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-10: Model client details
+
+- **Context:** Writing `clients.py` (plan step 3) needed names and shapes the plan left open.
+- **Choice:** The method is `generate(history, tools)`. History items (`UserMessage`, `AssistantToolRequest`, `ToolOutput`), `ToolSpec` and `ModelResponse` are frozen dataclasses. `AssistantToolRequest.raw_args` is the raw argument string; the registry parses it into `args`. `ModelResponse.tool_calls` reuses `AssistantToolRequest`. Tools are sent without `strict`. An unknown history type raises `AssertionError` (`assert_never`).
+- **Why:** `generate` says what happens; `create` suggests a stored resource. Dataclasses need no validation for data that never leaves the process; Pydantic stays where it validates or serializes (events, `FinalAnswer`, tool arguments). `raw_args` next to `args` shows the stage. Without `strict`, Responses normalizes the schema when it can, and a strict schema that does not meet the rules is rejected with a 400. A wrong history type once reached the API as `null`; it now fails in our code.
+- **Rejected:** `create` (copies one SDK; misleading). Pydantic for history items (no need to validate or serialize them). Reusing the `ToolCall` and `ToolResult` events as history items (they carry parsed `args`, `ok` and `duration_ms`, and there is no user event). `strict: True` for now (Pydantic schemas do not meet its rules by default).
 
 ## 2026-12-07: One boundary for the model client, no provider patterns yet
 
