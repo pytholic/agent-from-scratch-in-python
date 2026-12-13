@@ -5,7 +5,7 @@ Created by @pytholic on 2026.12.10
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Protocol, assert_never
 
 from openai import AsyncOpenAI
 
@@ -120,6 +120,8 @@ def _to_input_item(item: HistoryItem) -> dict[str, Any]:
             }
         case ToolOutput(call_id=call_id, content=content):
             return {"type": "function_call_output", "call_id": call_id, "output": content}
+        case _:
+            assert_never(item)
 
 
 def _to_tool(spec: ToolSpec) -> dict[str, Any]:

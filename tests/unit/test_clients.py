@@ -132,3 +132,10 @@ async def test_generate_missing_usage_reports_zero_tokens(
 )
 def test__to_input_item_maps_each_history_type(item: HistoryItem, expected: dict[str, Any]) -> None:
     assert _to_input_item(item) == expected
+
+
+def test__to_input_item_unknown_type_raises() -> None:
+    not_a_history_item: Any = {"role": "user", "content": "Hi"}
+
+    with pytest.raises(AssertionError):
+        _to_input_item(not_a_history_item)
