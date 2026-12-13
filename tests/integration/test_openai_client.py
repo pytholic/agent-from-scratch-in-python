@@ -4,10 +4,10 @@ import pytest
 from dotenv import load_dotenv
 
 from agent_from_scratch.clients import (
-    AssistantToolRequest,
     HistoryItem,
     OpenAICompatibleClient,
     ToolOutput,
+    ToolRequest,
     ToolSpec,
     UserMessage,
 )
@@ -47,8 +47,8 @@ async def test_generate_tool_round_trip_with_reasoning_items_dropped() -> None:
 
     first = await client.generate(history, [HOROSCOPE_TOOL])
 
-    assert first.tool_calls, "the model did not call the tool"
-    request: AssistantToolRequest = first.tool_calls[0]
+    assert first.tool_requests, "the model did not call the tool"
+    request: ToolRequest = first.tool_requests[0]
     assert request.name == HOROSCOPE_TOOL.name
     history += [request, ToolOutput(request.call_id, "Aquarius: a lucky day. Lucky number 7.")]
 

@@ -20,7 +20,7 @@ class UserMessage:
 
 
 @dataclass(frozen=True, slots=True)
-class AssistantToolRequest:
+class ToolRequest:
     """One tool call the model asked for, with its raw argument string."""
 
     call_id: str
@@ -36,7 +36,7 @@ class ToolOutput:
     content: str
 
 
-HistoryItem = UserMessage | AssistantToolRequest | ToolOutput
+HistoryItem = UserMessage | ToolRequest | ToolOutput
 """One entry in the conversation history sent to the model."""
 
 
@@ -54,7 +54,7 @@ class ModelResponse:
     """One model reply: a final answer or tool requests, plus the model name and token counts."""
 
     final_answer: FinalAnswer | None
-    tool_calls: list[AssistantToolRequest]
+    tool_requests: list[ToolRequest]
     model: str
     input_tokens: int
     output_tokens: int
@@ -90,8 +90,8 @@ class OpenAICompatibleClient:
 
         response = await self._client.responses.parse(**kwargs)
 
-        tool_calls = [
-            AssistantToolRequest(call_id=item.call_id, name=item.name, raw_args=item.arguments)
+        tool_requests = [
+            ToolRequest(call_id=item.call_id, name=item.name, raw_args=item.arguments)
             for item in response.output
             if item.type == "function_call"
         ]
@@ -99,7 +99,7 @@ class OpenAICompatibleClient:
         usage = response.usage
         return ModelResponse(
             final_answer=response.output_parsed,
-            tool_calls=tool_calls,
+            tool_requests=tool_requests,
             model=response.model,
             input_tokens=usage.input_tokens if usage else 0,
             output_tokens=usage.output_tokens if usage else 0,
@@ -111,7 +111,7 @@ def _to_input_item(item: HistoryItem) -> dict[str, Any]:
     match item:
         case UserMessage(content=content):
             return {"role": "user", "content": content}
-        case AssistantToolRequest(call_id=call_id, name=name, raw_args=raw_args):
+        case ToolRequest(call_id=call_id, name=name, raw_args=raw_args):
             return {
                 "type": "function_call",
                 "call_id": call_id,

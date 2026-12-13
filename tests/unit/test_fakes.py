@@ -8,7 +8,7 @@ from agent_from_scratch.events import FinalAnswer
 def make_response(text: str) -> ModelResponse:
     return ModelResponse(
         final_answer=FinalAnswer(answer=text, sources=[]),
-        tool_calls=[],
+        tool_requests=[],
         model="fake",
         input_tokens=1,
         output_tokens=1,

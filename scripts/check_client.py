@@ -52,7 +52,7 @@ async def main() -> None:
     )
 
     # 3. Plain question, no tools: call `client.generate`.
-    #    Print `final_answer`, `tool_calls`, `model`, `input_tokens` and `output_tokens`.
+    #    Print `final_answer`, `tool_requests`, `model`, `input_tokens` and `output_tokens`.
     client = OpenAICompatibleClient(
         base_url=os.environ["OPENAI_BASE_URL"],
         api_key=os.environ["OPENAI_API_KEY"],
@@ -63,22 +63,22 @@ async def main() -> None:
     print(f"final_answer: {response.final_answer}")
 
     # 4. Tool call: send a question that needs the tool, with the `ToolSpec`.
-    #    Print the `tool_calls` (call_id, name, raw_args). Expect `final_answer` to be None.
+    #    Print the `tool_requests` (call_id, name, raw_args). Expect `final_answer` to be None.
     history = [UserMessage("What is my horoscope? I am an Aquarius. Use the tool.")]
     response = await client.generate(history, [horoscope_tool])
     print(f"final_answer: {response.final_answer}")
-    for request in response.tool_calls:
+    for request in response.tool_requests:
         print(f"tool_call: {request.call_id} {request.name} {request.raw_args}")
 
-    # 5. Tool round trip: append the `AssistantToolRequest` and a `ToolOutput`
+    # 5. Tool round trip: append the `ToolRequest` and a `ToolOutput`
     #    (fake result, same `call_id`) to the history, then call `client.generate` again.
-    #    Print the `final_answer`. Expect `tool_calls` to be empty.
-    for request in response.tool_calls:
+    #    Print the `final_answer`. Expect `tool_requests` to be empty.
+    for request in response.tool_requests:
         sign = json.loads(request.raw_args)["sign"]
         history += [request, ToolOutput(request.call_id, get_horoscope(sign))]
     response = await client.generate(history, [horoscope_tool])
     print(f"final_answer: {response.final_answer}")
-    print(f"tool_calls: {response.tool_calls}")
+    print(f"tool_requests: {response.tool_requests}")
 
     # 6. Full conversation in order: question, tool request, tool output, final answer.
     print("\n--- full conversation ---")

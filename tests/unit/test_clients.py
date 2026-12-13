@@ -5,10 +5,10 @@ from unittest.mock import AsyncMock
 import pytest
 
 from agent_from_scratch.clients import (
-    AssistantToolRequest,
     HistoryItem,
     OpenAICompatibleClient,
     ToolOutput,
+    ToolRequest,
     ToolSpec,
     UserMessage,
     _to_input_item,
@@ -48,14 +48,14 @@ async def test_generate_function_call_after_reasoning_item_maps_to_tool_call(
 
     response = await client.generate([UserMessage("What was revenue?")], [])
 
-    assert response.tool_calls == [AssistantToolRequest(CALL_ID, TOOL_NAME, RAW_ARGS)]
+    assert response.tool_requests == [ToolRequest(CALL_ID, TOOL_NAME, RAW_ARGS)]
     assert response.final_answer is None
     assert response.model == MODEL
     assert response.input_tokens == INPUT_TOKENS
     assert response.output_tokens == OUTPUT_TOKENS
 
 
-async def test_generate_parsed_message_returns_final_answer_and_no_tool_calls(
+async def test_generate_parsed_message_returns_final_answer_and_no_tool_requests(
     client: OpenAICompatibleClient, parse_mock: AsyncMock
 ) -> None:
     answer = FinalAnswer(answer="10", sources=["doc-1"])
@@ -66,7 +66,7 @@ async def test_generate_parsed_message_returns_final_answer_and_no_tool_calls(
     response = await client.generate([UserMessage("What was revenue?")], [])
 
     assert response.final_answer == answer
-    assert response.tool_calls == []
+    assert response.tool_requests == []
 
 
 async def test_generate_without_tools_omits_tools_parameter(
@@ -114,7 +114,7 @@ async def test_generate_missing_usage_reports_zero_tokens(
     [
         pytest.param(UserMessage("Hi"), {"role": "user", "content": "Hi"}, id="user_message"),
         pytest.param(
-            AssistantToolRequest(CALL_ID, TOOL_NAME, RAW_ARGS),
+            ToolRequest(CALL_ID, TOOL_NAME, RAW_ARGS),
             {
                 "type": "function_call",
                 "call_id": CALL_ID,
