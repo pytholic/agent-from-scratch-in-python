@@ -33,7 +33,7 @@ class ToolResult(BaseModel, frozen=True):
     type: Literal["tool_result"] = "tool_result"
     call_id: str
     name: str
-    ok: bool
+    status: Literal["success", "error"]
     content: str
     duration_ms: float
 

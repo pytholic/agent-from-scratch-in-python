@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-13 | Tool result `status` | `tool_result.ok: bool` becomes `status: "success" \| "error"`; `ToolRegistry.execute` returns `ToolOutcome(status, content)` | Evals and Rust readers use `status`; the trace spec in Notion changes with it |
 | 2026-12-10 | Model client details | Method `generate`; boundary types are frozen dataclasses; `raw_args` string; no `strict` on tools | Registry (step 4) parses `raw_args` and checks the schema against strict-mode rules before `strict` is turned on |
 | 2026-12-07 | Model client boundary | Protocol plus our own history and response types; one OpenAI adapter | No registry, factory, facade class or second adapter until a second real provider exists |
 | 2026-12-07 | Trace spec additions | `call_id`, per-call `model`, `duration_ms` and tokens on events, top-level `error`, usage on `Stop` | Evals and Rust readers must accept the extra keys |
@@ -24,6 +25,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-13: Tool result `status` replaces `ok`
+
+- **Context:** Step 4 needs a result type for `ToolRegistry.execute`. Anthropic (`is_error`), MCP (`isError`) and LangChain (`status`) all return content plus a success or error flag. The trace spec used `ok: bool`. No trace exists yet.
+- **Choice:** `ToolResult.status` is `"success"` or `"error"` in the event and the trace. `execute(name, raw_args)` returns `ToolOutcome(status, content)`; the loop adds `call_id`, `name` and `duration_ms` to build the `ToolResult` event. This supersedes `ok` in the 2026-12-07 trace spec entry.
+- **Why:** One word in the tool layer, the event and the trace. A string can grow (for example `"timeout"`) without a new field. Changing it now costs one field; after the first traces it would cost every reader.
+- **Rejected:** Keep `ok` in the trace and map from `status` in the loop (two words for one idea). `execute` returning the `ToolResult` event (it would need `call_id` and the clock, which only the loop has).
 
 ## 2026-12-10: Model client details
 

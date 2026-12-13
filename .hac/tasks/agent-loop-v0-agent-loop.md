@@ -29,7 +29,7 @@ The build steps and their tests are in the local plan. The one-page spec (domain
 {"run_id": "...", "question": "...", "model": "...",
  "events": [{"type": "llm_call", "model": "...", "duration_ms": 0, "input_tokens": 0, "output_tokens": 0},
             {"type": "tool_call", "call_id": "...", "name": "...", "args": {}},
-            {"type": "tool_result", "call_id": "...", "name": "...", "ok": true, "content": "...", "duration_ms": 0}],
+            {"type": "tool_result", "call_id": "...", "name": "...", "status": "success", "content": "...", "duration_ms": 0}],
  "stop_reason": "final_answer | step_limit | error",
  "error": null,
  "final_answer": {"answer": "...", "sources": []},

@@ -21,7 +21,7 @@ LLM_CALL = LLMCall(
 )
 TOOL_CALL = ToolCall(call_id=CALL_ID, name=TOOL_NAME, args={"query": "revenue"})
 TOOL_RESULT = ToolResult(
-    call_id=CALL_ID, name=TOOL_NAME, ok=True, content="Revenue was 10.", duration_ms=12.5
+    call_id=CALL_ID, name=TOOL_NAME, status="success", content="Revenue was 10.", duration_ms=12.5
 )
 STOP = Stop(
     reason="final_answer",
@@ -68,7 +68,7 @@ def test_stop_unknown_reason_raises_validation_error() -> None:
         pytest.param(TOOL_CALL, {"type", "call_id", "name", "args"}, id="tool_call"),
         pytest.param(
             TOOL_RESULT,
-            {"type", "call_id", "name", "ok", "content", "duration_ms"},
+            {"type", "call_id", "name", "status", "content", "duration_ms"},
             id="tool_result",
         ),
     ],
