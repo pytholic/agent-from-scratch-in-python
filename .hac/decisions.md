@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-13 | `ToolExecution` name | The registry's return type is `ToolExecution(status, content)`, not `ToolOutcome` | Replaces the name in the entry below; the fields are the same |
 | 2026-12-13 | Tool result `status` | `tool_result.ok: bool` becomes `status: "success" \| "error"`; `ToolRegistry.execute` returns `ToolOutcome(status, content)` | Evals and Rust readers use `status`; the trace spec in Notion changes with it |
 | 2026-12-10 | Model client details | Method `generate`; boundary types are frozen dataclasses; `raw_args` string; no `strict` on tools | Registry (step 4) parses `raw_args` and checks the schema against strict-mode rules before `strict` is turned on |
 | 2026-12-07 | Model client boundary | Protocol plus our own history and response types; one OpenAI adapter | No registry, factory, facade class or second adapter until a second real provider exists |
@@ -25,6 +26,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-13: The registry returns `ToolExecution`
+
+- **Context:** The entry below named the registry's return type `ToolOutcome`. That name is two letters from `ToolOutput`, and `ToolResult` is also in use.
+- **Choice:** `ToolExecution(status, content)` in `tools.py`. The fields are unchanged.
+- **Why:** The second word differs enough from `output` and `result` to tell the types apart, and `execute` returns a `ToolExecution`.
+- **Rejected:** `Execution` (could mean a whole agent run). Adding `status` to `ToolOutput` and dropping the type (would make `execute` take `call_id`).
 
 ## 2026-12-13: Tool result `status` replaces `ok`
 
