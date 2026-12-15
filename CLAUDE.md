@@ -28,6 +28,7 @@ uv run pytest tests/unit/test_x.py -xvs   # One test file
 - Writing or changing tests: always invoke the `write-tests` skill first, even when the request is short ("go ahead", "add tests"). Reviewing Python code or tests: invoke `python-code-review`.
 - Git hooks: use `prek`, never `pre-commit`. The config file stays `.pre-commit-config.yaml`.
 - Secrets go in `.env` (see `.env.sample`). Never commit `.env`.
+- Git: commit and push directly to `main`. Do not create branches.
 
 ## Architecture
 
