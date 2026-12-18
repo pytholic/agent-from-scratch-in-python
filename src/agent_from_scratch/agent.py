@@ -44,18 +44,16 @@ async def run_agent(
     Yields:
         `LLMCall`, `ToolCall` and `ToolResult` events as they happen, then a final `Stop`.
     """
-    # 1. Start the history with SystemMessage(system_prompt) and UserMessage(question).
-    #    Keep a list of every event you yield, for the usage totals in step 7.
+    # 1. Setup: the history starts with the system prompt and the question.
+    #    `events` collects every event yielded, for the usage totals.
     events: list[Event] = []
 
     history = [SystemMessage(system_prompt), UserMessage(question)]
     tools = registry.schemas()
 
-    # 2. Repeat up to `max_steps` times:
+    # 2. Each pass is one model call, up to `max_steps` passes.
     for _ in range(max_steps):
-        #    2a. Time client.generate(history, registry.schemas()) with time.perf_counter().
-        #        Wrap the call in try/except Exception. On failure, yield Stop(reason="error",
-        #        error=str(e), usage=...), then return.
+        # 2a. Call the model and time it. A client error ends the run with an error stop.
         try:
             start_time = time.perf_counter()
             response = await client.generate(history, tools)
@@ -65,7 +63,7 @@ async def run_agent(
             yield Stop(reason="error", error=str(e), usage=usage)
             return
 
-        #    2b. Yield LLMCall(model, duration_ms, input_tokens, output_tokens).
+        # 2b. Report the model call.
         llm_call = LLMCall(
             model=response.model,
             duration_ms=duration_ms,
@@ -75,23 +73,21 @@ async def run_agent(
         events.append(llm_call)
         yield llm_call
 
-        #    2c. If the response has tool requests, run each one (step 3), then start the next pass.
-        #        Tool requests win over a final_answer when both are present.
+        # 2c. Tool requests win over a final answer when both are present.
+        #     Run each tool, then go to the next pass.
         if response.tool_requests:
-            # 3. For each tool request, run it with _run_tool and yield its events.
             tool_outputs: list[ToolOutput] = []
             for tool_request in response.tool_requests:
                 async for tool_item in _run_tool(tool_request, registry, events):
                     yield tool_item
                     if isinstance(tool_item, ToolResult):
                         tool_outputs.append(ToolOutput(tool_item.call_id, tool_item.content))
-            #    3d. Append the ToolRequest, then ToolOutput(call_id, content), to the history.
+            # The next model call needs each request followed by its output.
             history.extend(response.tool_requests)
             history.extend(tool_outputs)
             continue
 
-        #    2d. If there are no tool requests and final_answer is set, yield
-        #        Stop(reason="final_answer", final_answer=..., usage=...), then return.
+        # 2d. No tool requests and an answer: the run is done.
         if not response.tool_requests and response.final_answer is not None:
             yield Stop(
                 reason="final_answer",
@@ -100,7 +96,7 @@ async def run_agent(
             )
             return
 
-        #    2e. If there is neither, yield Stop(reason="error", error=..., usage=...), then return.
+        # 2e. Neither an answer nor tool requests: stop with an error.
         yield Stop(
             reason="error",
             error="The model returned no final answer and no tool requests.",
@@ -108,8 +104,7 @@ async def run_agent(
         )
         return
 
-    # 4. After the last pass with no answer, yield Stop(reason="step_limit", usage=...).
-    # 5. Every Stop carries usage built by _make_usage(events) from the events yielded so far.
+    # 3. The passes ran out with no answer. Every Stop carries usage totals from `events`.
     yield Stop(reason="step_limit", usage=_make_usage(events))
 
 
@@ -128,8 +123,8 @@ async def _run_tool(
     tool_request: ToolRequest, registry: ToolRegistry, events: list[Event]
 ) -> AsyncIterator[ToolCall | ToolResult]:
     """Runs a tool request and yields ToolCall and ToolResult events."""
-    #    3a. Parse raw_args with json.loads for the event. If that fails, use
-    #        {"_raw": raw_args}. Yield ToolCall(call_id, name, args).
+    # Parse the arguments for the event. Invalid JSON is kept as {"_raw": ...};
+    # the registry still reports the error to the model.
     try:
         args = json.loads(tool_request.raw_args)
     except json.JSONDecodeError:
@@ -143,12 +138,11 @@ async def _run_tool(
     events.append(tool_call)
     yield tool_call
 
-    #    3b. Time registry.execute(name, raw_args), which returns a ToolExecution.
+    # Run the tool through the registry and time it.
     start_time = time.perf_counter()
     execution = await registry.execute(tool_request.name, tool_request.raw_args)
     duration_ms = (time.perf_counter() - start_time) * 1000
 
-    #    3c. Yield ToolResult(call_id, name, status, content, duration_ms).
     tool_result = ToolResult(
         call_id=tool_request.call_id,
         name=tool_request.name,

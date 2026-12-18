@@ -10,7 +10,7 @@ Open tasks only. A task leaves this file when it closes; its record goes to `log
 ## Open
 
 - 🟢 agent-loop-v0 · Agent loop v0 · @pytholic · P1 · since 2026-12-01 · [file](tasks/agent-loop-v0-agent-loop.md)
-  - next: agent loop (plan step 5)
+  - next: tracer (plan step 6)
 
 ---
 
