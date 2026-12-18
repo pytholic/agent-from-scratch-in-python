@@ -6,6 +6,9 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-18 | Loop takes a `ToolRegistry` | `run_agent` receives a registry, not a list of tools | Lookup, argument validation and error handling stay out of the loop |
+| 2026-12-18 | `ToolCall` args when JSON is invalid | The loop parses `raw_args` for the event; on failure `args={"_raw": raw_args}` | Readers of the trace must expect a `_raw` key on bad calls |
+| 2026-12-18 | System prompt as a history item | `SystemMessage` is a history item, mapped to the `system` role; `generate` is unchanged | The loop puts it first in the history |
 | 2026-12-13 | `ToolExecution` name | The registry's return type is `ToolExecution(status, content)`, not `ToolOutcome` | Replaces the name in the entry below; the fields are the same |
 | 2026-12-13 | Tool result `status` | `tool_result.ok: bool` becomes `status: "success" \| "error"`; `ToolRegistry.execute` returns `ToolOutcome(status, content)` | Evals and Rust readers use `status`; the trace spec in Notion changes with it |
 | 2026-12-10 | Model client details | Method `generate`; boundary types are frozen dataclasses; `raw_args` string; no `strict` on tools | Registry (step 4) parses `raw_args` and checks the schema against strict-mode rules before `strict` is turned on |
@@ -26,6 +29,27 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-18: Loop takes a `ToolRegistry`
+
+- **Context:** `run_agent` needs the tools in three ways: their specs for the model, a lookup by the name string the model returns, and a safe way to run them.
+- **Choice:** `run_agent` receives a `ToolRegistry`. It calls `schemas()` for the specs and `execute(name, raw_args)` to run a tool. `execute` never raises; it returns a `ToolExecution` for unknown names, invalid arguments and failing functions.
+- **Why:** The loop stays control flow only. JSON validation and error handling live in one place, and the duplicate-name check runs once when the registry is built. Tests can pass a small registry.
+- **Rejected:** A plain list of tools (the loop would do lookup, validation and error handling itself). A list passed to the agent, with the registry built inside (hides the registry from callers and tests; a small change if wanted later).
+
+## 2026-12-18: `ToolCall` args when the JSON is invalid
+
+- **Context:** The `ToolCall` event has `args: dict`. The loop gets `raw_args`, a string from the model, which can be invalid JSON. The registry parses it on its own to validate it and returns the error to the model.
+- **Choice:** The loop runs `json.loads` on `raw_args` for the event. If that fails, the event gets `args={"_raw": raw_args}`.
+- **Why:** The event stays valid, the loop does not crash, and the trace shows what the model sent.
+- **Rejected:** `args: str` on the event (JSON inside a JSON string, hard to read in the trace). An empty dict (loses the bad text).
+
+## 2026-12-18: System prompt as a history item
+
+- **Context:** `generate(history, tools)` had no way to carry the system prompt.
+- **Choice:** A fourth history item, `SystemMessage(content)`. The adapter maps it to `{"role": "system", ...}`. The loop puts it first in the history.
+- **Why:** The `ModelClient` Protocol stays unchanged. The Responses API accepts both `system` and `developer`; `system` is the one other OpenAI-compatible endpoints are more likely to accept.
+- **Rejected:** An `instructions` parameter on `generate` (changes the Protocol and every fake and caller).
 
 ## 2026-12-13: The registry returns `ToolExecution`
 

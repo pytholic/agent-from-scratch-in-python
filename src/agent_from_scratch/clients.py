@@ -13,6 +13,13 @@ from agent_from_scratch.events import FinalAnswer
 
 
 @dataclass(frozen=True, slots=True)
+class SystemMessage:
+    """The instructions that tell the model how to behave."""
+
+    content: str
+
+
+@dataclass(frozen=True, slots=True)
 class UserMessage:
     """A question or instruction from the user."""
 
@@ -36,7 +43,7 @@ class ToolOutput:
     content: str
 
 
-HistoryItem = UserMessage | ToolRequest | ToolOutput
+HistoryItem = SystemMessage | UserMessage | ToolRequest | ToolOutput
 """One entry in the conversation history sent to the model."""
 
 
@@ -109,6 +116,8 @@ class OpenAICompatibleClient:
 def _to_input_item(item: HistoryItem) -> dict[str, Any]:
     """Converts a history item to a Responses API input item."""
     match item:
+        case SystemMessage(content=content):
+            return {"role": "system", "content": content}
         case UserMessage(content=content):
             return {"role": "user", "content": content}
         case ToolRequest(call_id=call_id, name=name, raw_args=raw_args):

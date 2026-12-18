@@ -7,6 +7,7 @@ import pytest
 from agent_from_scratch.clients import (
     HistoryItem,
     OpenAICompatibleClient,
+    SystemMessage,
     ToolOutput,
     ToolRequest,
     ToolSpec,
@@ -112,6 +113,11 @@ async def test_generate_missing_usage_reports_zero_tokens(
 @pytest.mark.parametrize(
     ("item", "expected"),
     [
+        pytest.param(
+            SystemMessage("Be brief."),
+            {"role": "system", "content": "Be brief."},
+            id="system_message",
+        ),
         pytest.param(UserMessage("Hi"), {"role": "user", "content": "Hi"}, id="user_message"),
         pytest.param(
             ToolRequest(CALL_ID, TOOL_NAME, RAW_ARGS),
