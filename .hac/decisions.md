@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-21 | `TraceRecord` model | The trace line is a frozen Pydantic model in `tracer.py`; the write is a separate function | Readers parse lines with it; the format has one definition; a Langfuse adapter would work from the events, not the record |
 | 2026-12-21 | Tracer is a `@contextmanager` function | `trace(path, question, model)` yields `record`; usage totals come from `make_usage` in `events.py` | The loop does not know the tracer; the plan's `Tracer` class is dropped |
 | 2026-12-18 | Loop takes a `ToolRegistry` | `run_agent` receives a registry, not a list of tools | Lookup, argument validation and error handling stay out of the loop |
 | 2026-12-18 | `ToolCall` args when JSON is invalid | The loop parses `raw_args` for the event; on failure `args={"_raw": raw_args}` | Readers of the trace must expect a `_raw` key on bad calls |
@@ -30,6 +31,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-21: `TraceRecord` model
+
+- **Context:** The trace format was defined only in a Notion card and the task file, and the tracer would build it as a dict. Evals I and a Rust reader will read the lines.
+- **Choice:** `TraceRecord` (frozen Pydantic model) in `tracer.py` has the nine keys of the spec. `trace` builds it; `_append_record` writes `model_dump_json()`. Readers use `model_validate_json`; `model_json_schema()` gives the schema for Rust.
+- **Why:** A wrong key fails when the record is built, not later in a reader. The format has one definition in code. Events parse back through the existing `Event` union. It costs about 12 lines.
+- **Rejected:** A plain dict (a typo lands silently in the file; every reader parses by hand). A generic observer or sink list now (one observer exists; a Langfuse adapter would work from the events one by one).
 
 ## 2026-12-21: Tracer is a `@contextmanager` function
 

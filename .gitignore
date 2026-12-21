@@ -22,5 +22,8 @@ htmlcov/
 .idea/
 .DS_Store
 
+# Agent run traces
+traces/
+
 # Claude Code (local only)
 .claude/

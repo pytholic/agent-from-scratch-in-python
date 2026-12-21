@@ -8,6 +8,7 @@ import json
 import os
 import time
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -21,6 +22,7 @@ from agent_from_scratch.clients import (
 )
 from agent_from_scratch.events import Event, LLMCall, Stop, ToolCall, ToolResult, make_usage
 from agent_from_scratch.tools import ToolRegistry, tool
+from agent_from_scratch.tracer import trace
 
 
 async def run_agent(
@@ -150,21 +152,25 @@ def _search_docs(query: str) -> str:
 
 
 async def _main() -> None:
-    """Runs one question against a fake search tool and prints each event."""
+    """Runs one question against a fake search tool, prints each event and writes a trace."""
     load_dotenv()
+    model = os.environ["MODEL"]
+    question = "What was Acme Corp's revenue in 2025?"
     client = OpenAICompatibleClient(
         base_url=os.environ["OPENAI_BASE_URL"],
         api_key=os.environ["OPENAI_API_KEY"],
-        model=os.environ["MODEL"],
+        model=model,
     )
     events = run_agent(
-        question="What was Acme Corp's revenue in 2025?",
+        question=question,
         client=client,
         registry=ToolRegistry([_search_docs]),
         system_prompt="Use the search tool to answer. List the chunk ids you used as sources.",
     )
-    async for event in events:
-        print(event.model_dump_json())  # noqa: T201
+    with trace(Path("traces/smoke.jsonl"), question, model) as record:
+        async for event in events:
+            record(event)
+            print(event.model_dump_json())  # noqa: T201
 
 
 if __name__ == "__main__":
