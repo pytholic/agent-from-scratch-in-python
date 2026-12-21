@@ -19,7 +19,7 @@ from agent_from_scratch.clients import (
     ToolRequest,
     UserMessage,
 )
-from agent_from_scratch.events import Event, LLMCall, Stop, ToolCall, ToolResult, Usage
+from agent_from_scratch.events import Event, LLMCall, Stop, ToolCall, ToolResult, make_usage
 from agent_from_scratch.tools import ToolRegistry, tool
 
 
@@ -59,7 +59,7 @@ async def run_agent(
             response = await client.generate(history, tools)
             duration_ms = (time.perf_counter() - start_time) * 1000
         except Exception as e:
-            usage = _make_usage(events)
+            usage = make_usage(events)
             yield Stop(reason="error", error=str(e), usage=usage)
             return
 
@@ -92,7 +92,7 @@ async def run_agent(
             yield Stop(
                 reason="final_answer",
                 final_answer=response.final_answer,
-                usage=_make_usage(events),
+                usage=make_usage(events),
             )
             return
 
@@ -100,23 +100,12 @@ async def run_agent(
         yield Stop(
             reason="error",
             error="The model returned no final answer and no tool requests.",
-            usage=_make_usage(events),
+            usage=make_usage(events),
         )
         return
 
     # 3. The passes ran out with no answer. Every Stop carries usage totals from `events`.
-    yield Stop(reason="step_limit", usage=_make_usage(events))
-
-
-def _make_usage(events: list[Event]) -> Usage:
-    """Totals the model calls, tool calls and tokens in a list of events."""
-    llm_calls = [event for event in events if isinstance(event, LLMCall)]
-    return Usage(
-        llm_calls=len(llm_calls),
-        tool_calls=sum(isinstance(event, ToolCall) for event in events),
-        input_tokens=sum(call.input_tokens for call in llm_calls),
-        output_tokens=sum(call.output_tokens for call in llm_calls),
-    )
+    yield Stop(reason="step_limit", usage=make_usage(events))
 
 
 async def _run_tool(

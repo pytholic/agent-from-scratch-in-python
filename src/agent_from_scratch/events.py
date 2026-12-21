@@ -65,3 +65,14 @@ class Stop(BaseModel, frozen=True):
 
 
 Event = Annotated[LLMCall | ToolCall | ToolResult | Stop, Field(discriminator="type")]
+
+
+def make_usage(events: list[Event]) -> Usage:
+    """Totals the model calls, tool calls and tokens in a list of events."""
+    llm_calls = [event for event in events if isinstance(event, LLMCall)]
+    return Usage(
+        llm_calls=len(llm_calls),
+        tool_calls=sum(isinstance(event, ToolCall) for event in events),
+        input_tokens=sum(call.input_tokens for call in llm_calls),
+        output_tokens=sum(call.output_tokens for call in llm_calls),
+    )

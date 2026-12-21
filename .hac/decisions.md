@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-21 | Tracer is a `@contextmanager` function | `trace(path, question, model)` yields `record`; usage totals come from `make_usage` in `events.py` | The loop does not know the tracer; the plan's `Tracer` class is dropped |
 | 2026-12-18 | Loop takes a `ToolRegistry` | `run_agent` receives a registry, not a list of tools | Lookup, argument validation and error handling stay out of the loop |
 | 2026-12-18 | `ToolCall` args when JSON is invalid | The loop parses `raw_args` for the event; on failure `args={"_raw": raw_args}` | Readers of the trace must expect a `_raw` key on bad calls |
 | 2026-12-18 | System prompt as a history item | `SystemMessage` is a history item, mapped to the `system` role; `generate` is unchanged | The loop puts it first in the history |
@@ -29,6 +30,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-21: Tracer is a `@contextmanager` function
+
+- **Context:** The plan had a `Tracer` class. The tracer needs the events of one run, and it must write one line even when the block raises. The usage totals were a private helper in `agent.py`.
+- **Choice:** `trace(path, question, model)` in `tracer.py`, written with `contextlib.contextmanager`. It yields `record` (`events.append`). A `finally` block lifts `Stop` to the top level and appends one JSON line; with no `Stop` the reason is `error`. The caller records each event from `run_agent`, so the loop does not know the tracer. `make_usage(events)` moved to `events.py` and both modules use it.
+- **Why:** The standard library does it in a few lines, with no `__enter__` and `__exit__`. One copy of the totals keeps the stop usage and the trace usage equal.
+- **Rejected:** A `Tracer` class (more code for the same behavior; can still be done if the learning is wanted). Passing the tracer into `run_agent` (couples the loop to file writing). Summing usage again in the tracer (two copies).
 
 ## 2026-12-18: Loop takes a `ToolRegistry`
 
