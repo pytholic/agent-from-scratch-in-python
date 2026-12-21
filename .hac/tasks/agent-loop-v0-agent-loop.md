@@ -8,7 +8,7 @@
 
 A working agent that answers a business question over a small set of public documents,
 cites its sources, and writes one JSONL trace per run. No agent framework.
-Done when the agent has made about 50 traces. The traces can have bugs. The bugs are the input for Evals I.
+Done when the agent has made 20 to 30 traces. The traces can have bugs. The bugs are the input for Evals I.
 
 ## Plan
 
@@ -50,7 +50,7 @@ The build steps and their tests are in the local plan. The one-page spec (domain
 - Do not build a framework. Build one agent.
 - Do not add a UI, a config system or multi-agent features.
 - Do not use a RAG framework or a vector database. A NumPy array is enough for a few documents.
-- Do not add embeddings in v0. Add them after the 50 traces, or in Evals I to compare with BM25.
+- Do not add embeddings in v0. Add them after the 20 to 30 traces, or in Evals I to compare with BM25.
 - Do not polish the agent.
 - Use Claude Code for boilerplate. Spend your own time on the design.
 

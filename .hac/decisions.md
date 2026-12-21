@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-21 | Smaller v0 scope | Corpus is one document each for 2 to 3 companies; "done" is 20 to 30 traces, not about 50 | Replaces "about 50 traces" in the 2026-12-01 entries; embeddings wait for the 20 to 30 traces |
 | 2026-12-21 | `TraceRecord` model | The trace line is a frozen Pydantic model in `tracer.py`; the write is a separate function | Readers parse lines with it; the format has one definition; a Langfuse adapter would work from the events, not the record |
 | 2026-12-21 | Tracer is a `@contextmanager` function | `trace(path, question, model)` yields `record`; usage totals come from `make_usage` in `events.py` | The loop does not know the tracer; the plan's `Tracer` class is dropped |
 | 2026-12-18 | Loop takes a `ToolRegistry` | `run_agent` receives a registry, not a list of tools | Lookup, argument validation and error handling stay out of the loop |
@@ -31,6 +32,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-21: Smaller v0 scope
+
+- **Context:** The plumbing (events, client, tools, loop, tracer) is finished. The first scope had a corpus of 3 to 5 companies and about 50 traces. The Notion card was changed to a smaller scope.
+- **Choice:** The corpus is 2 to 3 companies with one document each. v0 is done at 20 to 30 traces. The next step is to pick the corpus and write the 10 questions.
+- **Why:** The goal is to learn how an agent works and to get traces for Evals I. 20 to 30 traces on a smaller corpus give enough bugs to read.
+- **Rejected:** Keeping about 50 traces (more runs and more documents to find, with little more to learn).
 
 ## 2026-12-21: `TraceRecord` model
 
