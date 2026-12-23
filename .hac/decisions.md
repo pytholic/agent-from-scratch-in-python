@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-23 | Corpus companies | Nvidia and AMD, one annual report (10-K) each | Reuse terms and fiscal years must be checked before the files are committed; questions name the fiscal year |
 | 2026-12-21 | Smaller v0 scope | Corpus is one document each for 2 to 3 companies; "done" is 20 to 30 traces, not about 50 | Replaces "about 50 traces" in the 2026-12-01 entries; embeddings wait for the 20 to 30 traces |
 | 2026-12-21 | `TraceRecord` model | The trace line is a frozen Pydantic model in `tracer.py`; the write is a separate function | Readers parse lines with it; the format has one definition; a Langfuse adapter would work from the events, not the record |
 | 2026-12-21 | Tracer is a `@contextmanager` function | `trace(path, question, model)` yields `record`; usage totals come from `make_usage` in `events.py` | The loop does not know the tracer; the plan's `Tracer` class is dropped |
@@ -32,6 +33,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-23: Corpus companies
+
+- **Context:** The v0 scope allows 2 to 3 companies with one document each. The agent needs questions that take several steps, not only one search.
+- **Choice:** Nvidia and AMD, with one annual report (Form 10-K) each. The reuse terms for a public repo and the fiscal years are not checked yet.
+- **Why:** Both companies make chips, so their numbers are easier to compare. Comparison questions need several searches and a calculation. Two similar reports also show if retrieval mixes up the companies.
+- **Rejected:** One company (many questions need only one search, and retrieval cannot return the wrong company). A third company (more reading and question writing, with little more to learn).
 
 ## 2026-12-21: Smaller v0 scope
 
