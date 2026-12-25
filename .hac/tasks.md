@@ -10,7 +10,7 @@ Open tasks only. A task leaves this file when it closes; its record goes to `log
 ## Open
 
 - 🟢 agent-loop-v0 · Agent loop v0 · @pytholic · P1 · since 2026-12-01 · [file](tasks/agent-loop-v0-agent-loop.md)
-  - next: check reuse terms and fiscal years for the Nvidia and AMD 10-Ks (plan step 0), then retrieval (plan step 7)
+  - next: retrieval in `retrieval.py` (plan step 7): chunker, `Retriever` Protocol, BM25
 
 ---
 

@@ -6,6 +6,8 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-25 | Filing text stays out of git | A script downloads the filings and makes the text; `data/raw/` and `data/docs/` are gitignored | A new clone must run `scripts/download_filings.py`; `data/docs.sha256` checks the result |
+| 2026-12-25 | Fiscal years and AMD report version | Nvidia fiscal 2026 and AMD fiscal 2025; the original AMD 10-K, not the amendment | Two Client segment numbers in the AMD text are swapped; no question uses them |
 | 2026-12-23 | Corpus companies | Nvidia and AMD, one annual report (10-K) each | Reuse terms and fiscal years must be checked before the files are committed; questions name the fiscal year |
 | 2026-12-21 | Smaller v0 scope | Corpus is one document each for 2 to 3 companies; "done" is 20 to 30 traces, not about 50 | Replaces "about 50 traces" in the 2026-12-01 entries; embeddings wait for the 20 to 30 traces |
 | 2026-12-21 | `TraceRecord` model | The trace line is a frozen Pydantic model in `tracer.py`; the write is a separate function | Readers parse lines with it; the format has one definition; a Langfuse adapter would work from the events, not the record |
@@ -33,6 +35,20 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-25: Filing text stays out of git
+
+- **Context:** The repo is public. The SEC permits reuse of EDGAR filings, but its policy does not say if the companies keep the copyright. The AMD website terms could not be read.
+- **Choice:** `scripts/download_filings.py` downloads the two filings by their fixed URLs and converts them to text. The text is gitignored. Checksums in `data/docs.sha256` are in git.
+- **Why:** The script costs little and removes the copyright question. The checksums show if a rebuilt text is different, and chunk ids depend on identical text.
+- **Rejected:** The text in git (low risk, but the terms are not clear). PDF copies (tables are harder to extract, and a new dependency is necessary).
+
+## 2026-12-25: Fiscal years and AMD report version
+
+- **Context:** The fiscal years end at different times. AMD also filed an amendment (10-K/A) that corrects two swapped Client segment numbers. The amendment is not a full report.
+- **Choice:** Nvidia fiscal 2026 (2025-01-27 to 2026-01-25) and AMD fiscal 2025 (2024-12-29 to 2025-12-27). The corpus uses the original AMD report.
+- **Why:** These are the newest reports, and the periods overlap by about 11 months. One full document for each company keeps the script simple.
+- **Rejected:** The same fiscal year label for both companies (the periods are then almost one year apart). The amended section in place of the original one (more code, and it can break easily).
 
 ## 2026-12-23: Corpus companies
 

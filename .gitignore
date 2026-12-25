@@ -27,3 +27,7 @@ traces/
 
 # Claude Code (local only)
 .claude/
+
+# Filing text, rebuilt by scripts/download_filings.py
+data/raw/
+data/docs/

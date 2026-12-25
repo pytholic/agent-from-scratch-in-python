@@ -89,14 +89,18 @@ The links are in the README, section "References". Reading status:
 - **Read:** Agents SDK Streaming, OpenAI Streaming responses, LangGraph Streaming, Fowler Event Sourcing.
 - **Not read yet:** Agents SDK Tracing (step 6), Pydantic Unions and TypeAdapter (step 2), Anthropic "Building effective agents", Dibia `picoagents` code (events: step 2, tools: step 4, loop: step 5).
 
+Corpus (method and limits are in `data/README.md`):
+
+- The filings have no heading tags. A fully bold line is a heading. Risk factor headings can be longer than 300 characters, so a length limit loses them.
+- Nvidia has its financial statements in Item 15. AMD has them in Item 8.
+- The chunker must handle long tables and long sections. The two texts have about 115,000 words in total.
+
 ## Dead ends
 
 —
 
 ## Open questions
 
-- Do the reuse terms allow the Nvidia and AMD 10-K text in a public repo? Check before the files are committed.
-- Which fiscal years do we compare? The two fiscal years end at different times, so "last year" is ambiguous. Each question must name the fiscal year.
 - How is `calculate` made safe (no `eval`)? Plan: `ast` walker for arithmetic only.
 - What is a "step"? Plan: one LLM call, limit 5.
 - What is `final_answer` in the trace for `step_limit` and `error`? Plan: `null`.
@@ -119,3 +123,4 @@ The links are in the README, section "References". Reading status:
 - **2026-12-21 (later):** Added the `tracer.py` skeleton with the `TraceRecord` model, the `trace` signature with step comments, and an `_append_record` stub. Decision recorded. Langfuse: needs an adapter from our events (open a root span, a generation for each `LLMCall`, a span for each tool call); the open question is whether the SDK accepts a start time for an observation created after the fact. Check before writing it. Next: the user writes `trace` and `_append_record`, then the 6 tests.
 - **2026-12-21 (tracer done):** Plan step 6 done: `tracer.py` (`TraceRecord`, `trace`, `_append_record`) and `tests/unit/test_tracer.py` (6 tests). The `_main` smoke run in `agent.py` now writes `traces/smoke.jsonl` (`traces/` is gitignored). A real run on `gpt-6-luna` gave one line with the nine spec keys, no `stop` in `events`, and usage that matches the events (2 model calls, 1 tool call, 357 input and 57 output tokens). Next: spec and corpus (plan step 0), because retrieval, domain tools and the runs depend on it.
 - **2026-12-23:** Corpus chosen: one 10-K each for Nvidia and AMD (decision recorded). No files downloaded yet. Question mix for the 10 questions: single-fact lookups, calculations, comparisons between the two companies, and one or two that the documents cannot answer. `expected_sources` holds document and section names for now; convert them to chunk ids after plan step 7. Next: check the reuse terms and the fiscal years, save the text in `data/docs/`, write the questions from the real text, then the README spec.
+- **2026-12-25:** Plan step 0 done. Added `scripts/download_filings.py` (download, HTML to text), `data/docs.sha256`, `data/questions.jsonl` (10 questions) and `data/README.md` (method). The README has the v0 spec and a diagram. Checks: all visible tagged figures are in the text, and each quote is in its named section. The converter has no unit tests. Decisions recorded. Next: retrieval (plan step 7). Then replace the section names in `expected_sources` with chunk ids.
