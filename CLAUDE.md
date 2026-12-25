@@ -32,12 +32,12 @@ uv run pytest tests/unit/test_x.py -xvs   # One test file
 
 ## Architecture
 
-Planned design. None of this is written yet; see the HAC task "agent loop v0".
+The agent loop, model client, tracer and `@tool` decorator are written. Retrieval and the three tools are not written yet; see the HAC task "agent loop v0".
 
 - **Agent loop:** an async generator that yields events (`LLMCall`, `ToolCall`, `ToolResult`, `Stop`). The events are a Pydantic discriminated union.
 - **Tools:** `search_docs`, `read_section`, `calculate`. Registered with a `@tool` decorator.
 - **Model client:** a `Protocol`. First implementation is OpenAI-compatible (OpenAI API, or the company GLM endpoint, which uses the same format).
-- **Tracer:** a context manager that writes one JSONL trace per run: `run_id`, `question`, `model`, `events`, `stop_reason` (`final_answer` | `step_limit` | `error`), `final_answer` (`answer`, `sources`), `usage` (`llm_calls`, `tool_calls`, `input_tokens`, `output_tokens`) and `duration_ms`.
+- **Tracer:** a context manager that writes one JSONL trace per run: `run_id`, `question`, `model`, `events`, `stop_reason` (`final_answer` | `step_limit` | `error`), `error`, `final_answer` (`answer`, `sources`), `usage` (`llm_calls`, `tool_calls`, `input_tokens`, `output_tokens`) and `duration_ms`.
 - Retrieval: v0 BM25 over chunked docs; v1 reuse chunker/embedder/NumPy store from https://github.com/pytholic/rag-from-scratch behind a Retriever Protocol.
 
 Rules: no agent framework. Runtime deps are `openai`, `pydantic` and `python-dotenv`. Tests are async (`asyncio_mode = "auto"`).
