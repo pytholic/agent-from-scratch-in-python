@@ -1,5 +1,6 @@
-from agent_from_scratch.retrieval import _split_sections
+from agent_from_scratch.retrieval import CHUNK_SIZE, _split_sections, chunk_document
 
+DOC = "acme-10k"
 DOCUMENT = """Cover text
 
 ### Form 10-K
@@ -20,6 +21,35 @@ We make chips.
 ### Overview
 
 Last line without a newline"""
+
+
+def test_chunk_document_skips_empty_headings_and_numbers_chunks_in_order() -> None:
+    chunks = chunk_document(DOC, DOCUMENT)
+
+    assert [(chunk.id, chunk.section) for chunk in chunks] == [
+        (f"{DOC}#1", ""),
+        (f"{DOC}#2", "Item 1. Business"),
+        (f"{DOC}#3", "Item 1. Business > Products"),
+        (f"{DOC}#4", "Overview"),
+    ]
+
+
+def test_chunk_document_splits_long_text_and_keeps_every_paragraph() -> None:
+    paragraphs = [f"p{number} " + "word " * (CHUNK_SIZE // 2) + "end" for number in range(5)]
+
+    chunks = chunk_document(DOC, "\n\n".join(paragraphs))
+
+    assert len(chunks) == 3
+    assert "\n\n".join(chunk.text for chunk in chunks) == "\n\n".join(paragraphs)
+
+
+def test_chunk_document_keeps_large_table_whole_with_its_units_line() -> None:
+    units = "(In millions)"
+    table = "\n".join(["| Year | Revenue |"] + ["| 2025 | 42 |"] * CHUNK_SIZE)
+
+    chunks = chunk_document(DOC, f"{units}\n\n{table}\n\nNext paragraph.")
+
+    assert [chunk.text for chunk in chunks] == [f"{units}\n\n{table}", "Next paragraph."]
 
 
 def test__split_sections_keeps_all_text() -> None:
