@@ -4,6 +4,7 @@ Created by @pytholic on 2026.12.26
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 
 CHUNK_SIZE = 300
 """Target size of a chunk, in words."""
@@ -17,6 +18,28 @@ class Chunk:
     doc: str
     section: str
     text: str
+
+
+class Corpus:
+    """A collection of documents split into chunks."""
+
+    def __init__(self, docs_dir: Path) -> None:
+        """Loads the documents from `docs_dir` and splits them into chunks."""
+        self.chunks: list[Chunk] = []
+        files = list(docs_dir.glob("*.txt"))
+        if not files:
+            raise FileNotFoundError(f"No .txt files found in {docs_dir}")
+        for doc_path in sorted(files):
+            doc_name = doc_path.stem
+            text = doc_path.read_text(encoding="utf-8")
+            self.chunks.extend(chunk_document(doc_name, text))
+        self._chunks_by_id = {chunk.id: chunk for chunk in self.chunks}
+
+    def get(self, chunk_id: str) -> Chunk:
+        """Returns the chunk with the given id, or raises KeyError."""
+        if chunk_id not in self._chunks_by_id:
+            raise KeyError(f"No chunk with id {chunk_id}")
+        return self._chunks_by_id[chunk_id]
 
 
 def chunk_document(doc: str, text: str) -> list[Chunk]:

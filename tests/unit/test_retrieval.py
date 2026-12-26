@@ -1,4 +1,8 @@
-from agent_from_scratch.retrieval import CHUNK_SIZE, _split_sections, chunk_document
+from pathlib import Path
+
+import pytest
+
+from agent_from_scratch.retrieval import CHUNK_SIZE, Corpus, _split_sections, chunk_document
 
 DOC = "acme-10k"
 DOCUMENT = """Cover text
@@ -21,6 +25,28 @@ We make chips.
 ### Overview
 
 Last line without a newline"""
+
+
+def test_corpus_loads_files_in_name_order_and_gets_chunk_by_id(tmp_path: Path) -> None:
+    (tmp_path / "beta.txt").write_text("Beta text", encoding="utf-8")
+    (tmp_path / "alpha.txt").write_text("Alpha text", encoding="utf-8")
+
+    corpus = Corpus(tmp_path)
+
+    assert [chunk.id for chunk in corpus.chunks] == ["alpha#1", "beta#1"]
+    assert corpus.get("beta#1").text == "Beta text"
+
+
+def test_corpus_get_unknown_id_raises(tmp_path: Path) -> None:
+    (tmp_path / "alpha.txt").write_text("Alpha text", encoding="utf-8")
+
+    with pytest.raises(KeyError):
+        Corpus(tmp_path).get("alpha#2")
+
+
+def test_corpus_folder_without_documents_raises(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        Corpus(tmp_path)
 
 
 def test_chunk_document_skips_empty_headings_and_numbers_chunks_in_order() -> None:
