@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from agent_from_scratch.retrieval import CHUNK_SIZE, Corpus, _split_sections, chunk_document
+from agent_from_scratch.retrieval import (
+    CHUNK_SIZE,
+    Corpus,
+    _split_sections,
+    _tokenize,
+    chunk_document,
+)
 
 DOC = "acme-10k"
 DOCUMENT = """Cover text
@@ -96,3 +102,20 @@ def test__split_sections_labels_each_section_with_its_item() -> None:
         "Part II",
         "Overview",
     ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("Revenue, (REVENUE)!", ["revenue", "revenue"], id="case-and-punctuation"),
+        pytest.param("$1,234,567", ["1234567"], id="thousands-separators"),
+        pytest.param("January 27,2025", ["january", "27", "2025"], id="date-without-space"),
+        pytest.param("up 3.5%.", ["up", "3.5"], id="decimal"),
+        pytest.param("AMD's AMD\u2019s", ["amd", "amd"], id="straight-and-curly-possessive"),
+        pytest.param("long-term MI350X", ["long", "term", "mi350x"], id="hyphen-and-model-name"),
+        pytest.param("Nestlé", ["nestlé"], id="accented-letter"),
+        pytest.param("| — |", [], id="no-words"),
+    ],
+)
+def test__tokenize_returns_words_and_numbers(text: str, expected: list[str]) -> None:
+    assert _tokenize(text) == expected

@@ -3,6 +3,7 @@
 Created by @pytholic on 2026.12.26
 """
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -110,3 +111,12 @@ def _group_blocks(text: str) -> list[str]:
         groups.append("\n\n".join(current_blocks))
 
     return groups
+
+
+def _tokenize(text: str) -> list[str]:
+    """Splits a text into lowercase words and numbers."""
+    text = text.lower()
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)  # 34,639 -> 34639
+    text = re.sub(r"['\u2019]s\b", "", text)  # nvidia's -> nvidia, straight or curly quote
+    # A decimal number, or a run of letters and digits in any language.
+    return re.findall(r"\d+\.\d+|[^\W_]+", text)
