@@ -117,7 +117,6 @@ Retrieval check (2026-12-27, `scripts/check_retrieval.py`, 531 chunks, best 5 re
 - How is `calculate` made safe (no `eval`)? Plan: `ast` walker for arithmetic only.
 - What is a "step"? Plan: one LLM call, limit 5.
 - What is `final_answer` in the trace for `step_limit` and `error`? Plan: `null`.
-- Do `expected_sources` in `data/questions.jsonl` change to chunk ids, or keep the section names beside the ids? The ids can change when the chunker or `CHUNK_SIZE` changes.
 
 ## Session log
 

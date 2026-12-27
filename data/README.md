@@ -53,8 +53,9 @@ figures are in the text.
 
 Claude Code found the facts and wrote the drafts. The project owner reviewed and approved the questions.
 
-`expected_sources` holds the document, Item and section names. An empty list means that the
-documents cannot answer the question. Chunk ids replace the names after retrieval is built.
+`expected_sources` holds the document name and the section label of the chunks, written exactly as
+in `Chunk.doc` and `Chunk.section` and joined with `>`. An empty list means that the documents
+cannot answer the question.
 
 ## Known limits
 

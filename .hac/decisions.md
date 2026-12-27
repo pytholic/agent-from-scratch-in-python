@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-27 | Expected sources use section labels | `expected_sources` has the exact `doc > section` text of the chunks, not chunk ids | A source check compares text; it checks the section, not the exact chunk |
 | 2026-12-27 | Short keyword queries instead of BM25 changes | BM25 stays as it is; the `search_docs` description tells the model how to write queries | A company filter is the next step if the traces show misses |
 | 2026-12-27 | Index and retriever are separate | `indexing.py` has `Corpus` and `BM25Index`; `retrieval.py` has `Retriever` and `BM25Retriever` | Document name and section label are searchable; `Chunk.text` is unchanged |
 | 2026-12-27 | Chunking rules | Whole blocks, about 300 words, no overlap, ids like `doc#12` | A change to the chunker or `CHUNK_SIZE` can change all chunk ids |
@@ -38,6 +39,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-27: Expected sources use section labels
+
+- **Context:** The plan was to replace the section names in `expected_sources` with chunk ids. An id is a position in the document, so it can change when the chunker or `CHUNK_SIZE` changes.
+- **Choice:** `expected_sources` has the exact text `{chunk.doc} > {chunk.section}`. To check a cited id, get the chunk with `Corpus.get` and compare this text. The chunk id stays `doc#12`.
+- **Why:** The label does not depend on the chunk size. The check is a plain text comparison. A wrong id would fail with no error message.
+- **Rejected:** Chunk ids in the questions file (can become wrong). Document and section, or a hash of them, as the chunk id (not unique: 235 of 531 chunks share a label with another chunk).
 
 ## 2026-12-27: Short keyword queries instead of BM25 changes
 
