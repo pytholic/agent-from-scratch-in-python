@@ -6,6 +6,7 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-27 | `read_chunk` returns one chunk | Renamed from `read_section`; the result shows the previous and next chunk ids | The model reads a neighbor chunk when a figure is not in the hit |
 | 2026-12-27 | Expected sources use section labels | `expected_sources` has the exact `doc > section` text of the chunks, not chunk ids | A source check compares text; it checks the section, not the exact chunk |
 | 2026-12-27 | Short keyword queries instead of BM25 changes | BM25 stays as it is; the `search_docs` description tells the model how to write queries | A company filter is the next step if the traces show misses |
 | 2026-12-27 | Index and retriever are separate | `indexing.py` has `Corpus` and `BM25Index`; `retrieval.py` has `Retriever` and `BM25Retriever` | Document name and section label are searchable; `Chunk.text` is unchanged |
@@ -39,6 +40,13 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-27: `read_chunk` returns one chunk
+
+- **Context:** A search hit is one chunk. A long section has several chunks, so the needed figure can be in the next one.
+- **Choice:** The tool is `read_chunk(chunk_id)`, not `read_section`. It returns one chunk and shows the previous and next chunk ids.
+- **Why:** The result stays small. The name matches the result. The model can read a neighbor chunk when it needs more.
+- **Rejected:** The whole section (many more tokens, and several chunks share one label). The name `read_section` (the model can expect a whole section). This supersedes the tool name in the 2026-12-01 entry "Retrieval is a tool".
 
 ## 2026-12-27: Expected sources use section labels
 

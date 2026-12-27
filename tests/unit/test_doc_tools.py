@@ -1,8 +1,90 @@
 """Tests for the document tools."""
 
+import json
+from pathlib import Path
+
 import pytest
 
-from agent_from_scratch.doc_tools import calculate
+from agent_from_scratch.doc_tools import calculate, make_doc_tools
+from agent_from_scratch.indexing import BM25Index, Corpus
+from agent_from_scratch.retrieval import BM25Retriever
+from agent_from_scratch.tools import ToolRegistry
+
+LONG_TAIL = "total inventories were 7920"
+DOCUMENT = f"""## Revenue
+
+Revenue grew.
+
+## Inventories
+
+Inventories {"rose " * 100}{LONG_TAIL}
+
+## Risks
+
+Supply risk.
+"""
+
+
+@pytest.fixture
+def registry(tmp_path: Path) -> ToolRegistry:
+    (tmp_path / "acme.txt").write_text(DOCUMENT, encoding="utf-8")
+    corpus = Corpus(tmp_path)
+    return ToolRegistry(make_doc_tools(corpus, BM25Retriever(BM25Index(corpus.chunks))))
+
+
+async def test_search_docs_returns_best_hit_first_with_cut_preview(
+    registry: ToolRegistry,
+) -> None:
+    result = await registry.execute("search_docs", json.dumps({"query": "inventories rose"}))
+
+    assert result.status == "success"
+    assert result.content.startswith("[acme#2] acme > Inventories")
+    assert result.content.endswith("...")
+    assert LONG_TAIL not in result.content
+
+
+async def test_search_docs_keeps_short_chunk_whole(registry: ToolRegistry) -> None:
+    result = await registry.execute("search_docs", json.dumps({"query": "supply"}))
+
+    assert result.content.endswith("Supply risk.")
+
+
+async def test_search_docs_without_hits_returns_text(registry: ToolRegistry) -> None:
+    result = await registry.execute("search_docs", json.dumps({"query": "dividend"}))
+
+    assert result.status == "success"
+    assert result.content
+    assert "[acme#" not in result.content
+
+
+@pytest.mark.parametrize(
+    ("chunk_id", "neighbors"),
+    [
+        pytest.param("acme#1", ["acme#2"], id="first"),
+        pytest.param("acme#2", ["acme#1", "acme#3"], id="middle"),
+        pytest.param("acme#3", ["acme#2"], id="last"),
+    ],
+)
+async def test_read_chunk_lists_only_existing_neighbors(
+    registry: ToolRegistry, chunk_id: str, neighbors: list[str]
+) -> None:
+    result = await registry.execute("read_chunk", json.dumps({"chunk_id": chunk_id}))
+
+    listed = [line.split()[-1] for line in result.content.splitlines() if " chunk: " in line]
+    assert listed == neighbors
+
+
+async def test_read_chunk_returns_full_text_of_search_hit(registry: ToolRegistry) -> None:
+    result = await registry.execute("read_chunk", json.dumps({"chunk_id": "acme#2"}))
+
+    assert result.content.endswith(LONG_TAIL)
+
+
+async def test_read_chunk_unknown_id_is_an_error(registry: ToolRegistry) -> None:
+    result = await registry.execute("read_chunk", json.dumps({"chunk_id": "acme#99"}))
+
+    assert result.status == "error"
+    assert "acme#99" in result.content
 
 
 @pytest.mark.parametrize(

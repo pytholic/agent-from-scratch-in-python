@@ -10,7 +10,7 @@ Open tasks only. A task leaves this file when it closes; its record goes to `log
 ## Open
 
 - 🟢 agent-loop-v0 · Agent loop v0 · @pytholic · P1 · since 2026-12-01 · [file](tasks/agent-loop-v0-agent-loop.md)
-  - next: domain tools in `doc_tools.py` (plan step 8): `search_docs`, `read_section`, `calculate`
+  - next: `main.py`, `scripts/run_questions.py` and the system prompt (plan step 9)
 
 ---
 

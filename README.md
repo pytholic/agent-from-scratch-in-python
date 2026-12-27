@@ -23,7 +23,7 @@ If the reports do not have the answer, the agent must say so and must not guess.
 **Tools.**
 
 - `search_docs` finds the chunks that best match a query and returns their ids with short snippets.
-- `read_section` returns the full text of one chunk, given its id.
+- `read_chunk` returns the full text of one chunk, given its id.
 - `calculate` evaluates an arithmetic expression, so that the model does not do the math itself.
 
 **Retrieval.** Each report is split into chunks by heading and paragraph, up to a size limit.
@@ -49,7 +49,7 @@ The agent loop, model client, tracer and retrieval are done. The three tools are
 flowchart TD
     Q[Question] --> L[Agent loop<br/>max 5 model calls]
     L -->|history + tool list| M[Model]
-    M -->|tool request| T[Tools<br/>search_docs, read_section, calculate]
+    M -->|tool request| T[Tools<br/>search_docs, read_chunk, calculate]
     T -->|result or error text| L
     M -->|final answer| A[Answer + sources]
     T -->|search and read| C[(10-K chunks<br/>BM25)]
@@ -57,7 +57,7 @@ flowchart TD
 ```
 
 - **Agent loop:** an async generator that yields events (`LLMCall`, `ToolCall`, `ToolResult`, `Stop`). The events are a Pydantic discriminated union.
-- **Tools:** `search_docs`, `read_section`, `calculate`. Registered with a `@tool` decorator.
+- **Tools:** `search_docs`, `read_chunk`, `calculate`. Registered with a `@tool` decorator.
 - **Model client:** a `Protocol`. The first implementation is OpenAI-compatible (OpenAI API, or any endpoint with the same format).
 - **Tracer:** a context manager that writes one JSONL trace per run. It records the run id, question, model, events, stop reason, final answer with sources, usage and duration.
 - Retrieval: v0 BM25 over chunked docs; v1 reuse chunker/embedder/NumPy store from https://github.com/pytholic/rag-from-scratch behind a Retriever Protocol.
