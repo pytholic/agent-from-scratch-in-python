@@ -2,12 +2,12 @@ from pathlib import Path
 
 import pytest
 
-from agent_from_scratch.retrieval import (
+from agent_from_scratch.indexing import (
     CHUNK_SIZE,
     Corpus,
     _split_sections,
-    _tokenize,
     chunk_document,
+    tokenize,
 )
 
 DOC = "acme-10k"
@@ -117,5 +117,5 @@ def test__split_sections_labels_each_section_with_its_item() -> None:
         pytest.param("| — |", [], id="no-words"),
     ],
 )
-def test__tokenize_returns_words_and_numbers(text: str, expected: list[str]) -> None:
-    assert _tokenize(text) == expected
+def test_tokenize_returns_words_and_numbers(text: str, expected: list[str]) -> None:
+    assert tokenize(text) == expected

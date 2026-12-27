@@ -10,7 +10,7 @@ Open tasks only. A task leaves this file when it closes; its record goes to `log
 ## Open
 
 - 🟢 agent-loop-v0 · Agent loop v0 · @pytholic · P1 · since 2026-12-01 · [file](tasks/agent-loop-v0-agent-loop.md)
-  - next: retrieval in `retrieval.py` (plan step 7): chunker, `Retriever` Protocol, BM25
+  - next: BM25 scoring and search in `retrieval.py` (plan step 7); chunks and index are in `indexing.py`
 
 ---
 
