@@ -24,7 +24,26 @@ class Retriever(Protocol):
 
 
 class BM25Retriever:
-    """Ranks chunks by the BM25 keyword score."""
+    """Ranks chunks by the BM25 keyword score.
+
+    The score of a chunk is a sum over the query words:
+
+        idf * f * (K1 + 1) / (f + K1 * (1 - B + B * length_ratio))
+
+    Each part answers one question about a query word and the chunk:
+
+    - Is the word rare? `idf` is high for a word in few chunks and close to 0 for a word
+      in almost all chunks, like "the".
+    - How often is the word in this chunk? `f` is the number of matches. Each repeat adds
+      less: with `K1 = 1.5` and a chunk of average length, 1 match gives 1.0, 2 give 1.43
+      and 10 give 2.17. The limit is `K1 + 1`.
+    - Is the chunk long? `length_ratio` is its length divided by the average length. Long
+      chunks match more words by chance, so each match counts less: with `B = 0.75`, one
+      match gives 1.29 at half the average length and 0.69 at twice the average length.
+
+    A chunk that matches more of the query words usually wins. Only exact words match, not
+    synonyms, and the word order does not matter.
+    """
 
     def __init__(self, index: BM25Index) -> None:
         self._index = index
