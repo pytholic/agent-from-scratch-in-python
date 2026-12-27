@@ -6,6 +6,9 @@
 
 | Date | Decision | Choice | Impact |
 |------|----------|--------|--------|
+| 2026-12-27 | Short keyword queries instead of BM25 changes | BM25 stays as it is; the `search_docs` description tells the model how to write queries | A company filter is the next step if the traces show misses |
+| 2026-12-27 | Index and retriever are separate | `indexing.py` has `Corpus` and `BM25Index`; `retrieval.py` has `Retriever` and `BM25Retriever` | Document name and section label are searchable; `Chunk.text` is unchanged |
+| 2026-12-27 | Chunking rules | Whole blocks, about 300 words, no overlap, ids like `doc#12` | A change to the chunker or `CHUNK_SIZE` can change all chunk ids |
 | 2026-12-25 | Filing text stays out of git | A script downloads the filings and makes the text; `data/raw/` and `data/docs/` are gitignored | A new clone must run `scripts/download_filings.py`; `data/docs.sha256` checks the result |
 | 2026-12-25 | Fiscal years and AMD report version | Nvidia fiscal 2026 and AMD fiscal 2025; the original AMD 10-K, not the amendment | Two Client segment numbers in the AMD text are swapped; no question uses them |
 | 2026-12-23 | Corpus companies | Nvidia and AMD, one annual report (10-K) each | Reuse terms and fiscal years must be checked before the files are committed; questions name the fiscal year |
@@ -35,6 +38,27 @@
 - **Why:** Why this option?
 - **Rejected:** Which alternatives did we reject, and why?
 -->
+
+## 2026-12-27: Short keyword queries instead of BM25 changes
+
+- **Context:** Some full questions rank the expected chunk low. The common words in a long question outweigh the important ones. Numbers are in the task file `agent-loop-v0`.
+- **Choice:** Do not change BM25. The `search_docs` description tells the model to use a few keywords, to search for one company at a time, and to search again with other words.
+- **Why:** The agent writes its own queries. The query `AMD inventories 2025 2024` ranks a chunk with the answer first; the full question ranks it 20.
+- **Rejected for now:** A stop word list, matching of word forms, and a filter by company. Add one only if the 20 to 30 traces show a need. Tuning `K1` and `B` on 10 questions (too few questions).
+
+## 2026-12-27: Index and retriever are separate
+
+- **Context:** Indexing runs once at the start. Retrieval runs for each query. Both were in one file, and the retriever counted the words itself.
+- **Choice:** `indexing.py` has `Chunk`, `Corpus`, `BM25Index`, `chunk_document` and `tokenize`. `retrieval.py` has the `Retriever` Protocol and `BM25Retriever`, which takes a `BM25Index`. The index counts the words of the document name, the section label and the text.
+- **Why:** Each file has one step. The document name matters: 427 of 531 chunks do not name their own company in the text. Only the first chunk of a section has the heading in its text.
+- **Rejected:** An inverted index and an index saved to disk (not necessary for 531 chunks).
+
+## 2026-12-27: Chunking rules
+
+- **Context:** The reports have sections of up to 4,323 words, tables of up to 718 words, and 87 headings with no text below them.
+- **Choice:** Split at headings, then group whole blocks (paragraphs or tables). Close a chunk when it has `CHUNK_SIZE` (300) words or more. Never cut a block. No overlap. Skip a section that has only a heading. The id is the document name and a number, for example `nvidia-10k-fy2026#164`.
+- **Why:** A whole table keeps its header row with the years. Closing the chunk after a block keeps most tables with the text before them: 12 chunks start with a table, compared with 41 when the size is checked first. Heading-only chunks are short, so BM25 could rank them too high.
+- **Rejected:** Overlap (blocks are never cut, and one fact would have two ids). Split tables with a repeated header row (more code). Join an empty heading to the next section (more code for no facts).
 
 ## 2026-12-25: Filing text stays out of git
 

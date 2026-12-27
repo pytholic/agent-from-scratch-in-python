@@ -43,7 +43,7 @@ answers: 3 lookups, 2 calculations, 3 comparisons and 2 that the reports cannot 
 
 ## Planned design
 
-The agent loop, model client and tracer are done. Retrieval and the three tools are next.
+The agent loop, model client, tracer and retrieval are done. The three tools are next.
 
 ```mermaid
 flowchart TD

@@ -32,7 +32,7 @@ uv run pytest tests/unit/test_x.py -xvs   # One test file
 
 ## Architecture
 
-The agent loop, model client, tracer and `@tool` decorator are written. Retrieval and the three tools are not written yet; see the HAC task "agent loop v0".
+The agent loop, model client, tracer, `@tool` decorator, indexing and retrieval are written. The three tools are not written yet; see the HAC task "agent loop v0".
 
 - **Agent loop:** an async generator that yields events (`LLMCall`, `ToolCall`, `ToolResult`, `Stop`). The events are a Pydantic discriminated union.
 - **Tools:** `search_docs`, `read_section`, `calculate`. Registered with a `@tool` decorator.

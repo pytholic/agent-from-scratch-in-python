@@ -95,6 +95,19 @@ Corpus (method and limits are in `data/README.md`):
 - Nvidia has its financial statements in Item 15. AMD has them in Item 8.
 - The chunker must handle long tables and long sections. The two texts have about 115,000 words in total.
 
+Retrieval check (2026-12-27, `scripts/check_retrieval.py`, 531 chunks, best 5 results, full question as the query):
+
+- **q01, q02, q03:** the expected section is in the best 5 (rank 2, 4 and 1).
+- **q04:** the expected section is rank 1, but the chunk with the figure `193,737` (`nvidia-10k-fy2026#235`) is rank 9.
+- **q05:** miss. The expected chunk (`amd-10k-fy2025#174`, balance sheet) is rank 127. The first result is an Nvidia chunk that does not contain `inventories`. It wins with `percentage`, `fiscal` and `year`.
+- **q06, q07, q08** (both companies): each misses one or more expected sections. One search is not enough.
+- **q09, q10** (no answer in the reports): search returns chunks. The model must say that the answer is not there.
+- **Short queries work better.** Rank of the first chunk with both AMD inventory values (`amd-10k-fy2025#204`): 20 for the full question, 3 for `AMD inventories`, 1 for `AMD inventories 2025 2024`.
+- **Statement names work too.** `AMD consolidated balance sheets inventories` ranks the balance sheet first.
+- **More than one section can hold the answer.** For q02, `amd-10k-fy2025#146` (Item 7) has the same figure as the expected Note 4. Evals must not count this as wrong.
+- **Limits of the tokenizer:** `employee` and `employees` are different words. `R&D` becomes `r` and `d`, so it does not match "research and development".
+- **For v1:** `all-MiniLM-L6-v2` (the model in rag-from-scratch) reads only the first 256 tokens. Many chunks are longer. Use smaller chunks or a model that reads longer texts.
+
 ## Dead ends
 
 —
@@ -104,6 +117,7 @@ Corpus (method and limits are in `data/README.md`):
 - How is `calculate` made safe (no `eval`)? Plan: `ast` walker for arithmetic only.
 - What is a "step"? Plan: one LLM call, limit 5.
 - What is `final_answer` in the trace for `step_limit` and `error`? Plan: `null`.
+- Do `expected_sources` in `data/questions.jsonl` change to chunk ids, or keep the section names beside the ids? The ids can change when the chunker or `CHUNK_SIZE` changes.
 
 ## Session log
 
@@ -124,3 +138,4 @@ Corpus (method and limits are in `data/README.md`):
 - **2026-12-21 (tracer done):** Plan step 6 done: `tracer.py` (`TraceRecord`, `trace`, `_append_record`) and `tests/unit/test_tracer.py` (6 tests). The `_main` smoke run in `agent.py` now writes `traces/smoke.jsonl` (`traces/` is gitignored). A real run on `gpt-6-luna` gave one line with the nine spec keys, no `stop` in `events`, and usage that matches the events (2 model calls, 1 tool call, 357 input and 57 output tokens). Next: spec and corpus (plan step 0), because retrieval, domain tools and the runs depend on it.
 - **2026-12-23:** Corpus chosen: one 10-K each for Nvidia and AMD (decision recorded). No files downloaded yet. Question mix for the 10 questions: single-fact lookups, calculations, comparisons between the two companies, and one or two that the documents cannot answer. `expected_sources` holds document and section names for now; convert them to chunk ids after plan step 7. Next: check the reuse terms and the fiscal years, save the text in `data/docs/`, write the questions from the real text, then the README spec.
 - **2026-12-25:** Plan step 0 done. Added `scripts/download_filings.py` (download, HTML to text), `data/docs.sha256`, `data/questions.jsonl` (10 questions) and `data/README.md` (method). The README has the v0 spec and a diagram. Checks: all visible tagged figures are in the text, and each quote is in its named section. The converter has no unit tests. Decisions recorded. Next: retrieval (plan step 7). Then replace the section names in `expected_sources` with chunk ids.
+- **2026-12-27:** Plan step 7 done: `indexing.py` (`Chunk`, `Corpus`, `BM25Index`, `chunk_document`, `tokenize`), `retrieval.py` (`Retriever`, `BM25Retriever`) and their unit tests. All 68 unit tests pass. Added `scripts/check_retrieval.py` and ran it on the 10 questions (see Findings): short queries work well, some full questions miss. Three decisions recorded. The agent does not use the retriever yet. Next: domain tools in `doc_tools.py` (plan step 8). The `search_docs` description must tell the model to use short keyword queries, one company at a time.
